@@ -5,11 +5,24 @@ module Api
     class BaseController < ActionController::API
       wrap_parameters false
       before_action :ensure_json_response
+      before_action :ensure_json_request
 
       rescue_from ActionDispatch::Http::Parameters::ParseError, with: :invalid_json
       rescue_from ActiveRecord::RecordNotFound, with: :resource_not_found
 
       private
+
+      def ensure_json_request
+        return unless request.post? || request.get_header('CONTENT_LENGTH').to_i.positive? ||
+                      request.get_header('HTTP_TRANSFER_ENCODING').present?
+
+        unless request.media_type == 'application/json'
+          return render_error('unsupported_media_type', 'Content-Type must be application/json',
+                              status: :unsupported_media_type)
+        end
+
+        request.request_parameters
+      end
 
       def ensure_json_response
         return if request.get_header('HTTP_ACCEPT').blank? || request.accepts.any? do |type|
