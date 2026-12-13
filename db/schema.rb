@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_12_000003) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_13_211707) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -41,16 +41,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_000003) do
   end
 
   create_table "readers", force: :cascade do |t|
+    t.bigint "library_id", null: false
     t.integer "card_number", null: false
     t.string "full_name", null: false
     t.string "email", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["card_number"], name: "index_readers_on_card_number", unique: true
-    t.index ["email"], name: "index_readers_on_email", unique: true
+    t.index ["library_id", "email"], name: "index_readers_on_library_id_and_email", unique: true
     t.check_constraint "card_number >= 100000 AND card_number <= 999999", name: "readers_card_number_six_digits"
   end
 
   add_foreign_key "book_copies", "books", on_delete: :restrict
   add_foreign_key "books", "libraries", on_delete: :restrict
+  add_foreign_key "readers", "libraries", on_delete: :restrict
 end
