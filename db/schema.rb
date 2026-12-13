@@ -40,6 +40,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_000003) do
     t.datetime "updated_at", null: false
   end
 
+  create_table "readers", force: :cascade do |t|
+    t.integer "card_number", null: false
+    t.string "full_name", null: false
+    t.string "email", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["card_number"], name: "index_readers_on_card_number", unique: true
+    t.index ["email"], name: "index_readers_on_email", unique: true
+    t.check_constraint "card_number >= 100000 AND card_number <= 999999", name: "readers_card_number_six_digits"
+  end
+
   add_foreign_key "book_copies", "books", on_delete: :restrict
   add_foreign_key "books", "libraries", on_delete: :restrict
 end

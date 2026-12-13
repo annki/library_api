@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module Api
   module V1
     class BaseController < ActionController::API
@@ -10,21 +12,25 @@ module Api
       private
 
       def ensure_json_response
-        return if request.get_header("HTTP_ACCEPT").blank? || request.accepts.any? { |type| type == Mime[:json] || type == Mime::ALL }
-        render_error("not_acceptable", "Accept must allow application/json", status: :not_acceptable)
+        return if request.get_header('HTTP_ACCEPT').blank? || request.accepts.any? do |type|
+          type == Mime[:json] || type == Mime::ALL
+        end
+
+        render_error('not_acceptable', 'Accept must allow application/json', status: :not_acceptable)
       end
 
       def render_error(code, message, status:, field: nil)
-        render json: { errors: [ { code: code, field: field, message: message } ] }, status: status
+        render json: { errors: [{ code: code, field: field, message: message }] }, status: status
       end
 
       def invalid_json
-        render_error("invalid_request", "Request must contain valid JSON", status: :bad_request)
+        render_error('invalid_request', 'Request must contain valid JSON', status: :bad_request)
       end
 
       def resource_not_found(error)
-        field = { "Library" => "library_id", "Book" => "book_id", "BookCopy" => "id" }.fetch(error.model, nil)
-        render_error("not_found", "Resource not found in the specified library and book", field: field, status: :not_found)
+        field = { 'Library' => 'library_id', 'Book' => 'book_id', 'BookCopy' => 'id' }.fetch(error.model, nil)
+        render_error('not_found', 'Resource not found in the specified library and book', field: field,
+                                                                                          status: :not_found)
       end
     end
   end

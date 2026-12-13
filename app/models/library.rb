@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 class Library < ApplicationRecord
   has_many :books, dependent: :restrict_with_error
 
