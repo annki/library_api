@@ -1,6 +1,8 @@
 # Library API
 
-## Development with Docker
+Ruby 4.0.10, Rails 8.1.4.1, PostgreSQL, and Solid Queue
+
+## Quick start
 
 Install Docker with Docker Compose, then run:
 
@@ -8,88 +10,63 @@ Install Docker with Docker Compose, then run:
 docker compose up
 ```
 
-The first start builds the Ruby development image, starts PostgreSQL, installs
-gems, prepares the development and test databases, starts Rails at
-http://localhost:3000, and starts the Solid Queue worker automatically. The worker
-waits until Rails is healthy so database preparation finishes first.
-Rails loads the demo seed data when creating the development
-database. The first run can take a few minutes.
+Rails runs at [localhost:3000](http://localhost:3000). Compose installs gems,
+prepares development/test databases, and starts the Solid Queue worker.
+Development seeds include ten books and `reader@example.com` in Demo Library.
+Source changes reload automatically; gems and database data persist in volumes.
 
-Demo data includes ten books and a reader (`reader@example.com`) in Demo Library.
-For an existing database, run `docker compose exec web bin/rails db:seed` to add
-missing demo records. To find the reader ID and library ID for checkout:
+Find the demo IDs for API requests:
 
 ```bash
 docker compose exec web bin/rails runner 'reader = Reader.find_by!(email: "reader@example.com"); puts({ reader_id: reader.id, library_id: reader.library_id }.to_json)'
 ```
 
-Send `POST /api/v1/libraries/:library_id/books/:book_id/borrow` with
-`Content-Type: application/json` and `{"reader_id": 1}`, replacing `1` with the
-reader ID above. The reader must belong to the library in the URL.
+## Overview
 
-Source files are mounted into the container, so Rails reloads code changes.
-Gems and PostgreSQL data are stored in named volumes and survive container
-restarts. On each Rails start, missing gems are installed and pending migrations
-are applied. No local Ruby, Bundler, or PostgreSQL installation is needed.
+- `app/controllers/api/v1/`: JSON request validation, library scoping, and responses.
+- `app/services/`: book and borrowing operations, returning `Result` objects;
+  checkout/return use row locks to serialize changes to a book.
+- `app/models/`: libraries own books and readers; borrowings track checkout history.
+  Books are soft-deleted to preserve that history.
+- `app/jobs/`: Solid Queue runs daily return reminders; PostgreSQL stores app and queue data.
+- `spec/`: RSpec request, service, model, job, and database integration coverage.
 
-Common commands (with the app running):
+## Endpoints
+
+All paths below start with `/api/v1/libraries/:library_id`. Send JSON bodies with
+`Content-Type: application/json`. IDs in paths are database IDs, not book `bid` values.
+
+| Method | Path | Purpose / JSON body |
+| --- | --- | --- |
+| GET | `/books` | List active books with availability |
+| GET | `/books/:id` | Book details |
+| POST | `/books` | Create: `{"book":{"bid":"123456","title":"Dune","author":"Frank Herbert"}}` |
+| DELETE | `/books/:id` | Soft-delete; returns 204 |
+| POST | `/books/:book_id/borrow` | Checkout: `{"reader_id":1}`; reader must belong to this library |
+| PATCH | `/books/:book_id/return` | Return: `{}` or `{"returned_at":"2026-12-14T12:00:00Z"}` |
+
+## Development commands
 
 ```bash
-# Run the test suite
 docker compose exec web bundle exec rspec
-
-# Open the Rails console
 docker compose exec web bin/rails console
-
-# Apply migrations or reload seed data
 docker compose exec web bin/rails db:migrate
-docker compose exec web bin/rails db:seed
-
-# Install gems after editing Gemfile
-docker compose exec web bundle install
-
-# Stop containers, keeping database and gem volumes
-docker compose down
+docker compose exec web bin/rails db:seed  
 ```
 
-To run a command without starting Rails, use `docker compose run --rm web`, for
-example `docker compose run --rm web bin/rails db:prepare`. This starts PostgreSQL
-as needed and installs missing gems before running the command.
+## Return reminders
 
-Use `PORT=3001 docker compose up` if port 3000 is occupied. After changing
-`Dockerfile.dev`, rebuild with `docker compose up --build`.
+`BookReturnRemindersJob` runs daily at 09:00 UTC
 
-`docker compose down --volumes` deletes the database and gem volumes, providing a
-fresh start on the next `docker compose up`.
-
-The Compose setup is for local development. The existing `Dockerfile` remains
-the production image used by Kamal.
-
-## Book return reminders
-
-Borrowings are due 30 days after checkout. Solid Queue runs
-`BookReturnRemindersJob` daily at 09:00 UTC in development and production. It
-logs a JSON email payload (recipient, subject, and body) three days before the
-due date and on the due date. No SMTP setup or actual email delivery is needed.
-Returned books are skipped, and persisted timestamps prevent duplicate reminders
-on reruns. Existing borrowings are included. The worker must be running on the
-reminder date; reminders missed for an entire day are not sent retroactively.
-
-The Docker setup prepares the databases and starts the worker automatically:
-
-```bash
-docker compose up
-```
-
-No separate worker terminal is needed. Stop any manually started `bin/jobs`
-process with Ctrl+C before switching to the Compose worker. To check its status,
-run `docker compose ps worker`.
-
-For a local installation without Docker, use `bin/rails db:prepare` and run
-`bin/jobs` in a separate terminal.
-Development payloads appear in `log/development.log`; production logs to stdout.
-To run the check immediately:
+Compose starts the worker automatically; check it with `docker compose ps worker`.
 
 ```bash
 docker compose exec web bin/rails runner 'BookReturnRemindersJob.perform_later'
 ```
+
+## Current limitations
+
+- Additional copies of the same book are not supported
+- Lack of pagination
+- No lost or damaged book workflows
+- A delayed return retry can close the wrong loan
