@@ -1,0 +1,38 @@
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  host: <%= ENV.fetch("PGHOST", "127.0.0.1") %>
+  port: <%= ENV.fetch("PGPORT", 5432) %>
+  username: <%= ENV.fetch("PGUSER", ENV.fetch("USER", "postgres")) %>
+  password: <%= ENV["PGPASSWORD"] %>
+  pool: <%= ENV.fetch("RAILS_MAX_THREADS", 5) %>
+
+development:
+  primary:
+    <<: *default
+    database: library_api_development
+  queue:
+    <<: *default
+    database: library_api_development_queue
+    migrations_paths: db/queue_migrate
+
+test:
+  <<: *default
+  database: library_api_test
+
+production:
+  primary:
+    <<: *default
+    database: library_api_production
+  cache:
+    <<: *default
+    database: library_api_production_cache
+    migrations_paths: db/cache_migrate
+  queue:
+    <<: *default
+    database: library_api_production_queue
+    migrations_paths: db/queue_migrate
+  cable:
+    <<: *default
+    database: library_api_production_cable
+    migrations_paths: db/cable_migrate

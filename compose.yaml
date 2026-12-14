@@ -1,0 +1,54 @@
+x-app: &app
+  build:
+    context: .
+    dockerfile: Dockerfile.dev
+  environment:
+    PGHOST: db
+    PGPORT: 5432
+    PGUSER: postgres
+    PGPASSWORD: postgres
+  volumes:
+    - .:/rails
+    - bundle:/usr/local/bundle
+
+services:
+  web:
+    <<: *app
+    ports:
+      - "127.0.0.1:${PORT:-3000}:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    stdin_open: true
+    tty: true
+    healthcheck:
+      # Any HTTP response confirms Rails has booted after database preparation.
+      test: ["CMD", "curl", "--silent", "--output", "/dev/null", "http://localhost:3000/"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+      start_period: 60s
+
+  worker:
+    <<: *app
+    command: ["bin/jobs"]
+    depends_on:
+      web:
+        condition: service_healthy
+
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  bundle:
+  postgres:
