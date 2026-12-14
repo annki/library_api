@@ -10,28 +10,37 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_13_211707) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_14_000005) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
-
-  create_table "book_copies", force: :cascade do |t|
-    t.bigint "book_id", null: false
-    t.datetime "deleted"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["book_id"], name: "index_book_copies_on_book_id"
-  end
 
   create_table "books", force: :cascade do |t|
     t.bigint "library_id", null: false
     t.string "bid", limit: 255, null: false, collation: "C"
     t.text "title", null: false
     t.text "author", null: false
-    t.integer "quantity", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "deleted"
     t.index ["library_id", "bid"], name: "index_books_on_library_id_and_bid", unique: true
-    t.check_constraint "quantity >= 0", name: "books_quantity_nonnegative"
+  end
+
+  create_table "borrowings", force: :cascade do |t|
+    t.bigint "book_id", null: false
+    t.bigint "reader_id", null: false
+    t.datetime "borrowed_at", null: false
+    t.date "due_on", null: false
+    t.datetime "returned_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.datetime "reminder_sent_at"
+    t.datetime "due_reminder_sent_at"
+    t.index ["book_id"], name: "index_borrowings_on_active_book", unique: true, where: "(returned_at IS NULL)"
+    t.index ["book_id"], name: "index_borrowings_on_book_id"
+    t.index ["due_on"], name: "index_borrowings_on_active_due_on", where: "(returned_at IS NULL)"
+    t.index ["reader_id"], name: "index_borrowings_on_reader_id"
+    t.check_constraint "due_on >= borrowed_at::date", name: "borrowings_due_on_after_checkout"
+    t.check_constraint "returned_at >= borrowed_at", name: "borrowings_returned_at_after_checkout"
   end
 
   create_table "libraries", force: :cascade do |t|
@@ -52,7 +61,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_211707) do
     t.check_constraint "card_number >= 100000 AND card_number <= 999999", name: "readers_card_number_six_digits"
   end
 
-  add_foreign_key "book_copies", "books", on_delete: :restrict
   add_foreign_key "books", "libraries", on_delete: :restrict
+  add_foreign_key "borrowings", "books", on_delete: :restrict
+  add_foreign_key "borrowings", "readers", on_delete: :restrict
   add_foreign_key "readers", "libraries", on_delete: :restrict
 end

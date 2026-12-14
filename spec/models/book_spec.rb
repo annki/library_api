@@ -3,35 +3,51 @@
 require 'rails_helper'
 
 RSpec.describe Book, type: :model do
-  subject(:book) do
-    described_class.new(library: Library.create!(name: 'One'), bid: 'ABC', title: 'Dune', author: 'Herbert',
-                        quantity: 0)
-  end
+  subject(:book) { build(:book) }
 
   it { is_expected.to belong_to(:library) }
-  it { is_expected.to have_many(:book_copies).dependent(:restrict_with_error) }
   it { is_expected.to validate_presence_of(:bid) }
   it { is_expected.to validate_presence_of(:title) }
   it { is_expected.to validate_presence_of(:author) }
-  it { is_expected.to validate_length_of(:bid).is_at_most(255) }
-  it { is_expected.to validate_uniqueness_of(:bid).scoped_to(:library_id) }
+  it 'rejects duplicate BIDs within a library' do
+    existing = create(:book)
+    book.assign_attributes(library: existing.library, bid: existing.bid)
+    expect(book).not_to be_valid
+    expect(book.errors.of_kind?(:bid, :taken)).to be true
+  end
 
-  it {
-    expect(subject).to validate_numericality_of(:quantity).only_integer.is_greater_than_or_equal_to(0).is_less_than_or_equal_to(2_147_483_647)
-  }
-
-  it 'trims surrounding Unicode whitespace without changing internal text or leading zeroes' do
-    book.assign_attributes(bid: "\u00a0001-ABC\u2003", title: '  Dune  Messiah  ', author: "  Frank Herbert\n")
+  it 'trims surrounding Unicode whitespace without changing internal text' do
+    book.assign_attributes(bid: "\u00a0100001\u2003", title: '  Dune  Messiah  ', author: "  Frank Herbert\n")
     expect(book).to be_valid
-    expect(book.attributes.slice('bid', 'title',
-                                 'author')).to eq('bid' => '001-ABC', 'title' => 'Dune  Messiah',
-                                                  'author' => 'Frank Herbert')
+    expect(book.attributes.slice('bid', 'title', 'author')).to eq(
+      'bid' => '100001', 'title' => 'Dune  Messiah', 'author' => 'Frank Herbert'
+    )
+  end
+
+  %w[100000 123456 999999].each do |bid|
+    it "accepts the six-digit BID #{bid}" do
+      book.bid = bid
+      expect(book).to be_valid
+    end
+  end
+
+  ['000000', '000123', '012345', '12345', '1234567', 'ABC123', '12-345', '123.45', '+12345', '１２３４５６', "123\n456"].each do |bid|
+    it "rejects a BID outside the six-digit number format: #{bid.inspect}" do
+      book.bid = bid
+      expect(book).not_to be_valid
+      expect(book.errors.of_kind?(:bid, :invalid)).to be true
+    end
   end
 
   it 'allows another library to use the same BID' do
     book.save!
-    other = described_class.new(library: Library.create!(name: 'Two'), bid: book.bid, title: book.title,
-                                author: book.author, quantity: 0)
+    other = build(:book, bid: book.bid)
     expect(other).to be_valid
+  end
+
+  it 'has no copies or quantity field' do
+    expect(described_class.reflect_on_association(:book_copies)).to be_nil
+    expect(described_class.column_names).not_to include('quantity')
+    expect(ActiveRecord::Base.connection.table_exists?(:book_copies)).to be false
   end
 end

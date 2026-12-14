@@ -3,9 +3,8 @@
 FactoryBot.define do
   factory :book do
     library
-    sequence(:bid) { |number| "BOOK-#{number}" }
+    sequence(:bid, 100_000, &:to_s)
     title { 'Dune' }
     author { 'Frank Herbert' }
-    quantity { 0 }
   end
 end

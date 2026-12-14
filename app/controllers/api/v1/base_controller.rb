@@ -41,9 +41,10 @@ module Api
       end
 
       def resource_not_found(error)
-        field = { 'Library' => 'library_id', 'Book' => 'book_id', 'BookCopy' => 'id' }.fetch(error.model, nil)
-        render_error('not_found', 'Resource not found in the specified library and book', field: field,
-                                                                                          status: :not_found)
+        field = { 'Library' => 'library_id', 'Book' => 'book_id', 'Reader' => 'reader_id',
+                  'Borrowing' => 'borrowing_id' }.fetch(error.model, nil)
+        render_error('not_found', 'Resource not found in the specified library', field: field,
+                                                                                 status: :not_found)
       end
     end
   end

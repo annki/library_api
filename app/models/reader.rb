@@ -8,6 +8,9 @@ class Reader < ApplicationRecord
 
   belongs_to :library
 
+  has_many :borrowings, dependent: :restrict_with_error
+  has_many :books, through: :borrowings
+
   normalizes :full_name, with: ->(value) { value.gsub(BOUNDARY_WHITESPACE, '') }
   normalizes :email, with: ->(value) { value.gsub(BOUNDARY_WHITESPACE, '').downcase }
 

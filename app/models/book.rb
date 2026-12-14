@@ -2,12 +2,15 @@
 
 class Book < ApplicationRecord
   belongs_to :library
-  has_many :book_copies, dependent: :restrict_with_error
+
+  has_many :borrowings, dependent: :restrict_with_error
+  has_many :readers, through: :borrowings
+
+  scope :active, -> { where(deleted: nil) }
 
   normalizes :bid, :title, :author, with: ->(value) { value.gsub(/\A[[:space:]]+|[[:space:]]+\z/u, '') }
 
   validates :bid, :title, :author, presence: true
-  validates :bid, length: { maximum: 255 }, uniqueness: { scope: :library_id, case_sensitive: true }
-  validates :quantity,
-            numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: 2_147_483_647 }
+  validates :bid, format: { with: /\A[1-9][0-9]{5}\z/, message: 'must be a six-digit number without leading zeroes' }, allow_blank: true
+  validates :bid, uniqueness: { scope: :library_id, case_sensitive: true }
 end
