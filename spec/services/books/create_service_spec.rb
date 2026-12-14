@@ -5,7 +5,8 @@ require 'rails_helper'
 RSpec.describe Books::CreateService do
   def register(library, attributes = {})
     described_class.call(library: library,
-                         attributes: { bid: '100001', title: 'Dune', author: 'Frank Herbert' }.merge(attributes))
+                         attributes: { bid: '100001', title: 'Dune',
+                                       author: 'Frank Herbert' }.merge(attributes))
   end
 
   it 'creates a book containing its identity and catalog fields' do
@@ -85,7 +86,8 @@ RSpec.describe Books::CreateService do
 
     it "rejects missing #{field}" do
       result = described_class.call(library: create(:library),
-                                    attributes: { bid: '100001', title: 'Dune', author: 'Herbert' }.except(field))
+                                    attributes: { bid: '100001', title: 'Dune',
+                                                  author: 'Herbert' }.except(field))
       expect(result).to be_failure
       expect(result.errors).to include(a_hash_including(field: field.to_s, code: 'blank'))
     end
@@ -102,7 +104,7 @@ RSpec.describe Books::CreateService do
       result = register(create(:library), bid: bid)
       expect(result).to be_failure
       expect(result.errors).to include(a_hash_including(field: 'bid', code: 'invalid',
-                                                       message: 'must be a six-digit number without leading zeroes'))
+                                                        message: 'must be a six-digit number without leading zeroes'))
       expect(Book.count).to eq(0)
     end
   end

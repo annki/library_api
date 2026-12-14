@@ -40,7 +40,7 @@ RSpec.describe Borrowing, :aggregate_failures, type: :model do
     expect(borrowing.errors[:book_id]).not_to be_empty
   end
 
-  it 'preserves completed borrowings when the same reader borrows the book again' do # rubocop:disable RSpec/ExampleLength
+  it 'preserves completed borrowings when the same reader borrows the book again' do
     previous = create(:borrowing, borrowed_at: 1.day.ago, returned_at: Time.current)
     current = create(:borrowing, book: previous.book, reader: previous.reader)
 

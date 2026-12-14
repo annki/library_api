@@ -22,9 +22,7 @@ module Api
 
       def create
         envelope = book_payload
-        unless envelope.is_a?(ActionController::Parameters)
-          return render_error('invalid_request', 'book must be an object', field: 'book', status: :bad_request)
-        end
+        return render_error('invalid_request', 'book must be an object', field: 'book', status: :bad_request) unless envelope.is_a?(ActionController::Parameters)
 
         library = load_library
         attributes = envelope.to_unsafe_h.slice('bid', 'title', 'author')

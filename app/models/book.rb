@@ -11,6 +11,7 @@ class Book < ApplicationRecord
   normalizes :bid, :title, :author, with: ->(value) { value.gsub(/\A[[:space:]]+|[[:space:]]+\z/u, '') }
 
   validates :bid, :title, :author, presence: true
-  validates :bid, format: { with: /\A[1-9][0-9]{5}\z/, message: 'must be a six-digit number without leading zeroes' }, allow_blank: true
+  validates :bid, format: { with: /\A[1-9][0-9]{5}\z/, message: 'must be a six-digit number without leading zeroes' },
+                  allow_blank: true
   validates :bid, uniqueness: { scope: :library_id, case_sensitive: true }
 end

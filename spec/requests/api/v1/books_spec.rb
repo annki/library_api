@@ -21,7 +21,8 @@ RSpec.describe 'Books API', type: :request do
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.parsed_body.fetch('errors')).to include(
-        a_hash_including('field' => 'bid', 'code' => 'invalid', 'message' => 'must be a six-digit number without leading zeroes')
+        a_hash_including('field' => 'bid', 'code' => 'invalid',
+                         'message' => 'must be a six-digit number without leading zeroes')
       )
       expect(library.books.count).to eq(0)
     end

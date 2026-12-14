@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 # Keep setup, attempted write, and persisted-state assertions together per behavior.
-# rubocop:disable RSpec/ExampleLength
 
 require 'rails_helper'
 
@@ -208,5 +207,3 @@ RSpec.describe Reader, :aggregate_failures do
     end
   end
 end
-
-# rubocop:enable RSpec/ExampleLength

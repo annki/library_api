@@ -3,7 +3,6 @@
 require 'rails_helper'
 
 # These writes intentionally bypass validations to exercise database constraints.
-# rubocop:disable Rails/SkipsModelValidations
 RSpec.describe Borrowing do
   let!(:borrowing) { create(:borrowing) }
 
@@ -42,4 +41,3 @@ RSpec.describe Borrowing do
       .to raise_error(ActiveRecord::StatementInvalid)
   end
 end
-# rubocop:enable Rails/SkipsModelValidations

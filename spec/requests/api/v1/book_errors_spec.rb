@@ -20,9 +20,9 @@ RSpec.describe 'Book creation errors', type: :request do
   it 'reports all fields for an empty book object' do
     submit('{"book":{}}')
     expect(response).to have_http_status(:unprocessable_content)
-    expect(response.parsed_body.fetch('errors').map { |error|
+    expect(response.parsed_body.fetch('errors').map do |error|
       error.fetch('field')
-    }).to match_array(%w[bid title author])
+    end).to match_array(%w[bid title author])
   end
 
   it 'preserves invalid raw nested and array values for field errors' do

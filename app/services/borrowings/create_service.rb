@@ -18,16 +18,19 @@ module Borrowings
         raise ActiveRecord::RecordNotFound.new(nil, 'Book') if book.deleted?
 
         unless valid_reader_id?
-          return failure([{ field: 'reader_id', code: 'invalid', message: 'must be an integer' }], :unprocessable_content)
+          return failure([{ field: 'reader_id', code: 'invalid', message: 'must be an integer' }],
+                         :unprocessable_content)
         end
 
         reader = @library.readers.find(@reader_id)
         if book.borrowings.exists?(returned_at: nil)
-          return failure([{ field: 'book_id', code: 'already_borrowed', message: 'Book is already borrowed' }], :conflict)
+          return failure([{ field: 'book_id', code: 'already_borrowed', message: 'Book is already borrowed' }],
+                         :conflict)
         end
 
         borrowed_at = Time.current
-        borrowing = book.borrowings.create!(reader: reader, borrowed_at: borrowed_at, due_on: borrowed_at.to_date + BORROW_DAYS)
+        borrowing = book.borrowings.create!(reader: reader, borrowed_at: borrowed_at,
+                                            due_on: borrowed_at.to_date + BORROW_DAYS)
 
         Result.new(success: true, data: borrowing, errors: [], code: :created)
       end

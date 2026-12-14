@@ -13,7 +13,7 @@ RSpec.describe BookReturnRemindersJob, :aggregate_failures, type: :job do
     create(:borrowing, borrowed_at: 30.days.ago, due_on: Date.current + days, **attributes)
   end
 
-  it 'logs the email payload three days before the deadline' do # rubocop:disable RSpec/ExampleLength
+  it 'logs the email payload three days before the deadline' do
     borrowing = borrow_due_in(3)
     allow(Rails.logger).to receive(:info)
 
@@ -26,7 +26,7 @@ RSpec.describe BookReturnRemindersJob, :aggregate_failures, type: :job do
     }.to_json)
   end
 
-  it 'logs the email payload on the deadline' do # rubocop:disable RSpec/ExampleLength
+  it 'logs the email payload on the deadline' do
     borrowing = borrow_due_in(0)
     allow(Rails.logger).to receive(:info)
 
@@ -39,7 +39,7 @@ RSpec.describe BookReturnRemindersJob, :aggregate_failures, type: :job do
     }.to_json)
   end
 
-  it 'ignores returned books and borrowings outside either reminder date' do # rubocop:disable RSpec/ExampleLength
+  it 'ignores returned books and borrowings outside either reminder date' do
     borrow_due_in(3, returned_at: Time.current)
     borrow_due_in(0, returned_at: Time.current)
     [-1, 1, 2, 4].each { |days| borrow_due_in(days) }
@@ -50,7 +50,7 @@ RSpec.describe BookReturnRemindersJob, :aggregate_failures, type: :job do
     expect(Rails.logger).not_to have_received(:info).with(include('book_return_reminder'))
   end
 
-  it 'logs each reminder only once even when the job runs again' do # rubocop:disable RSpec/ExampleLength
+  it 'logs each reminder only once even when the job runs again' do
     borrowing = borrow_due_in(3)
     allow(Rails.logger).to receive(:info)
 

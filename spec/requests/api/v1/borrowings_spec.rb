@@ -25,7 +25,7 @@ RSpec.describe 'Borrow and return books', type: :request do
       expect(response).to have_http_status(:created)
       borrowing = Borrowing.last.reload
       expect(borrowing).to have_attributes(book: book, reader: reader, borrowed_at: Time.current,
-                                          due_on: Time.current.to_date + 30, returned_at: nil)
+                                           due_on: Time.current.to_date + 30, returned_at: nil)
       expect(response.parsed_body.fetch('data')).to include(
         'id' => borrowing.id, 'book_id' => book.id, 'reader_id' => reader.id,
         'borrowed_at' => Time.current.iso8601(3), 'due_on' => (Time.current.to_date + 30).iso8601, 'returned_at' => nil

@@ -19,9 +19,7 @@ module Borrowings
         return success(borrowing) if borrowing.returned_at?
 
         timestamp = return_timestamp
-        unless timestamp
-          return failure([{ field: 'returned_at', code: 'invalid', message: 'must be an ISO 8601 timestamp' }])
-        end
+        return failure([{ field: 'returned_at', code: 'invalid', message: 'must be an ISO 8601 timestamp' }]) unless timestamp
 
         return success(borrowing) if borrowing.update(returned_at: timestamp)
 

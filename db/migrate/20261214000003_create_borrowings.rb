@@ -2,7 +2,7 @@
 
 # Stores borrowing history and permits only one active loan per book.
 class CreateBorrowings < ActiveRecord::Migration[8.1]
-  def change # rubocop:disable Metrics/MethodLength
+  def change
     create_table :borrowings do |table|
       table.references :book, null: false, foreign_key: { on_delete: :restrict }
       table.references :reader, null: false, foreign_key: { on_delete: :restrict }

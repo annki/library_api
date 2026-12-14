@@ -31,7 +31,8 @@ RSpec.describe Book, type: :model do
     end
   end
 
-  ['000000', '000123', '012345', '12345', '1234567', 'ABC123', '12-345', '123.45', '+12345', '１２３４５６', "123\n456"].each do |bid|
+  ['000000', '000123', '012345', '12345', '1234567', 'ABC123', '12-345', '123.45', '+12345', '１２３４５６',
+   "123\n456"].each do |bid|
     it "rejects a BID outside the six-digit number format: #{bid.inspect}" do
       book.bid = bid
       expect(book).not_to be_valid
